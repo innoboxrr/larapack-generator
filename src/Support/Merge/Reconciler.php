@@ -644,18 +644,28 @@ final class Reconciler
         $command = [PHP_BINARY, dirname(__DIR__, 3).'/builder', 'larapack:import', $root.'/laraimport.json',
             '--root='.$root, '--force', '--format=json', ...array_map(fn (string $framework): string => '--'.$framework, $ui)];
 
-        $process = @proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root);
+        // La salida, a archivos: leer stdout entero y después stderr se
+        // bloquea si el generador llena la tubería de stderr antes de
+        // terminar (en Windows, con poco), y la fusión se quedaba colgada.
+        $out = (string) tempnam(sys_get_temp_dir(), 'lp-reconcile');
+        $err = (string) tempnam(sys_get_temp_dir(), 'lp-reconcile');
 
-        if (! is_resource($process)) {
-            return ['ok' => false, 'summary' => '', 'error' => 'no se pudo arrancar el generador', 'written' => []];
+        try {
+            $process = @proc_open($command, [0 => ['pipe', 'r'], 1 => ['file', $out, 'w'], 2 => ['file', $err, 'w']], $pipes, $root);
+
+            if (! is_resource($process)) {
+                return ['ok' => false, 'summary' => '', 'error' => 'no se pudo arrancar el generador', 'written' => []];
+            }
+
+            fclose($pipes[0]);
+            $code = proc_close($process);
+            $output = (string) @file_get_contents($out);
+            $errors = trim((string) @file_get_contents($err));
+        } finally {
+            @unlink($out);
+            @unlink($err);
         }
 
-        fclose($pipes[0]);
-        $output = (string) stream_get_contents($pipes[1]);
-        fclose($pipes[1]);
-        $errors = trim((string) stream_get_contents($pipes[2]));
-        fclose($pipes[2]);
-        $code = proc_close($process);
         $document = json_decode($output, true);
 
         if ($code !== 0 || ! is_array($document) || ($document['ok'] ?? false) !== true) {

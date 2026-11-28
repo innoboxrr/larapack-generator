@@ -216,21 +216,14 @@ final class Formatter
      */
     private static function run(array $command): void
     {
-        $process = proc_open($command, [
-            1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
-        ], $pipes, root_path());
+        // La salida no se usa: al dispositivo nulo, como en runAll(). Leer
+        // stdout entero y después stderr se bloquea si Pint llena la tubería
+        // de stderr antes de terminar (en Windows, con poco).
+        $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+        $process = proc_open($command, [1 => ['file', $null, 'w'], 2 => ['file', $null, 'w']], $pipes, root_path());
 
-        if (! is_resource($process)) {
-            return;
+        if (is_resource($process)) {
+            proc_close($process);
         }
-
-        stream_get_contents($pipes[1]);
-        stream_get_contents($pipes[2]);
-
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-
-        proc_close($process);
     }
 }
