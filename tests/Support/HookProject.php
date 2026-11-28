@@ -108,26 +108,36 @@ final class HookProject
             $command = ['setsid', '-w', ...$command];
         }
 
-        $process = proc_open(
-            $command,
-            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes,
-            $this->path,
-            $env === [] ? null : array_merge(getenv(), $env)
-        );
+        // La salida va a archivos y no a tuberías: leer stdout entero y
+        // después stderr se bloquea en cuanto el hijo llena la tubería de
+        // stderr —el hijo espera a que alguien lea, y nadie lee—. En Windows
+        // la tubería es pequeña y un `larapack:import` bastaba para colgar la
+        // prueba (y el job de la CI, seis horas).
+        $out = (string) tempnam(sys_get_temp_dir(), 'lp-out');
+        $err = (string) tempnam(sys_get_temp_dir(), 'lp-err');
 
-        if (! is_resource($process)) {
-            throw new RuntimeException('No se pudo ejecutar '.implode(' ', $command));
+        try {
+            $process = proc_open(
+                $command,
+                [0 => ['pipe', 'r'], 1 => ['file', $out, 'w'], 2 => ['file', $err, 'w']],
+                $pipes,
+                $this->path,
+                $env === [] ? null : array_merge(getenv(), $env)
+            );
+
+            if (! is_resource($process)) {
+                throw new RuntimeException('No se pudo ejecutar '.implode(' ', $command));
+            }
+
+            fwrite($pipes[0], $stdin);
+            fclose($pipes[0]);
+            $code = proc_close($process);
+
+            return ['code' => $code, 'stdout' => (string) file_get_contents($out), 'stderr' => (string) file_get_contents($err)];
+        } finally {
+            @unlink($out);
+            @unlink($err);
         }
-
-        fwrite($pipes[0], $stdin);
-        fclose($pipes[0]);
-        $stdout = (string) stream_get_contents($pipes[1]);
-        $stderr = (string) stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-
-        return ['code' => proc_close($process), 'stdout' => $stdout, 'stderr' => $stderr];
     }
 
     /**
