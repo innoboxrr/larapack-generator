@@ -15,7 +15,7 @@ namespace Innoboxrr\LarapackGenerator\Support\Import;
  */
 final class Endpoints
 {
-    public const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+    public const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options'];
 
     public const TARGETS = ['record', 'collection'];
 
@@ -91,7 +91,7 @@ final class Endpoints
      *
      * @param  array<string, mixed>  $endpoint
      * @param  bool  $model  Si cuelga de un modelo (o de un `controllers[]`).
-     * @return array{name: string, method: string, uri: string, route: string, request: string, target: string|null, ability: string|null, operation: string|null, public: bool, middleware: array<int, string>, authorize?: string}
+     * @return array{name: string, method: string, uri: string, route: string, request: string, target: string|null, ability: string|null, operation: string|null, public: bool, middleware: array<int, string>, authorize?: string, also?: list<string>, wheres?: array<string, string>}
      */
     public static function normalise(array $endpoint, bool $model): array
     {
@@ -117,6 +117,17 @@ final class Endpoints
             $normalised['authorize'] = 'authenticated';
         }
 
+        // Lo mismo: sólo se anota si se declaró, y en un orden fijo, para que
+        // cambiarlo de orden en el laraimport no cuente como un cambio.
+        if (($endpoint['also'] ?? []) !== []) {
+            $normalised['also'] = array_values(array_intersect(self::METHODS, $endpoint['also']));
+        }
+
+        if (($endpoint['wheres'] ?? []) !== []) {
+            $normalised['wheres'] = array_map(strval(...), $endpoint['wheres']);
+            ksort($normalised['wheres']);
+        }
+
         return $normalised;
     }
 
@@ -130,13 +141,52 @@ final class Endpoints
     }
 
     /**
+     * La URI declarada, o la que se deriva del nombre. Vacía es una URI: la
+     * raíz del archivo de rutas (`GET /api/app/teams`), que se declara para
+     * conservar la de una ruta escrita a mano.
+     *
      * @param  array<string, mixed>  $endpoint
      */
     public static function uri(array $endpoint): string
     {
-        return isset($endpoint['uri']) && $endpoint['uri'] !== ''
+        return isset($endpoint['uri'])
             ? (string) $endpoint['uri']
             : self::kebab((string) $endpoint['name']);
+    }
+
+    /**
+     * Los verbos que atiende: el principal, con el que lo llaman el contrato JS
+     * y su test, y los de `also`.
+     *
+     * @param  array<string, mixed>  $endpoint
+     * @return list<string>
+     */
+    public static function verbs(array $endpoint): array
+    {
+        return array_values(array_unique([(string) $endpoint['method'], ...($endpoint['also'] ?? [])]));
+    }
+
+    /**
+     * Un valor que la restricción de un parámetro acepta, para que el test
+     * llegue a la ruta: con otro contestaría 404 antes que 401. null si no se
+     * encuentra ninguno probando.
+     */
+    public static function sample(string $where): ?string
+    {
+        $accepts = fn (string $value): bool => preg_match('#^(?:'.str_replace('#', '\\#', $where).')$#', $value) === 1;
+        $candidates = ['1', '00000000-0000-4000-8000-000000000000', 'a', '100p', ...explode('|', $where)];
+
+        for ($length = 2; $length <= 128; $length++) {
+            $candidates[] = str_repeat('1', $length);
+        }
+
+        foreach ($candidates as $candidate) {
+            if (preg_match('/^[A-Za-z0-9_-]+$/', $candidate) === 1 && $accepts($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -257,9 +307,12 @@ final class Endpoints
     /**
      * La URI como patrón, para saber si una ruta registrada antes se queda
      * con las peticiones de otra. Un parámetro casa con un segmento, como en
-     * Laravel; el del registro lleva whereNumber() y sólo casa con números.
+     * Laravel; el del registro lleva whereNumber() y sólo casa con números, y
+     * uno con `wheres`, con lo que su restricción diga.
+     *
+     * @param  array<string, string>  $wheres
      */
-    public static function pattern(string $uri, ?string $numeric = null): string
+    public static function pattern(string $uri, ?string $numeric = null, array $wheres = []): string
     {
         $regex = '';
 
@@ -267,7 +320,7 @@ final class Endpoints
             $slash = $position === 0 ? '' : '/';
 
             if (preg_match('/^\{([A-Za-z_][A-Za-z0-9_]*)(\??)\}$/', $segment, $parameter)) {
-                $value = $parameter[1] === $numeric ? '[0-9]+' : '[^/]+';
+                $value = $parameter[1] === $numeric ? '[0-9]+' : (isset($wheres[$parameter[1]]) ? '(?:'.str_replace('#', '\\#', $wheres[$parameter[1]]).')' : '[^/]+');
                 $regex .= $parameter[2] === '?' ? "(?:{$slash}{$value})?" : $slash.$value;
 
                 continue;

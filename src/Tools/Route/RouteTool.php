@@ -73,12 +73,21 @@ class RouteTool extends Tool implements ModelArtifact
                 $chain[] = "->whereNumber('{$id}')";
             }
 
+            // var_export: el patrón es texto del laraimport, no código.
+            foreach ($endpoint['wheres'] ?? [] as $parameter => $where) {
+                $chain[] = '->where('.var_export($parameter, true).', '.var_export($where, true).')';
+            }
+
             if ($endpoint['middleware'] !== []) {
                 $chain[] = '->middleware(['.implode(', ', array_map(fn (string $entry): string => var_export($entry, true), $endpoint['middleware'])).'])';
             }
 
             $lines[] = '';
-            $lines[] = "Route::{$endpoint['method']}('{$endpoint['uri']}', [{$controller}::class, '{$endpoint['name']}'])";
+            $verbs = Endpoints::verbs($endpoint);
+            $register = count($verbs) === 1
+                ? "Route::{$verbs[0]}("
+                : "Route::match(['".implode("', '", $verbs)."'], ";
+            $lines[] = "{$register}'{$endpoint['uri']}', [{$controller}::class, '{$endpoint['name']}'])";
 
             foreach ($chain as $position => $call) {
                 $lines[] = "\t".$call.($position === array_key_last($chain) ? ';' : '');

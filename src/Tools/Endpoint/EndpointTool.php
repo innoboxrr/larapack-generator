@@ -157,8 +157,14 @@ class EndpointTool extends Tool implements ModelArtifact
         $id = $this->snake_case_model_name.'_id';
         $record = $withRecord && $this->holds('endpoint_record');
 
+        $wheres = $endpoint['wheres'] ?? [];
+
         $pairs = array_map(
-            fn (string $parameter): string => var_export($parameter, true).' => '.($record && $parameter === $id ? "\${$this->camelCaseModelName}->id" : '1'),
+            fn (string $parameter): string => var_export($parameter, true).' => '.match (true) {
+                $record && $parameter === $id => "\${$this->camelCaseModelName}->id",
+                isset($wheres[$parameter]) => ($sample = Endpoints::sample($wheres[$parameter]) ?? '1') === '1' ? '1' : var_export($sample, true),
+                default => '1',
+            },
             $parameters
         );
 
