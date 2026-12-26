@@ -883,7 +883,8 @@ final class Manifest
 
             foreach ($manifest['models'] as $model => $entry) {
                 if (isset($entry['files'][$relative])) {
-                    $manifest['models'][$model]['files'][$relative]['hash'] = $this->hash($file);
+                    $entry['files'][$relative]['hash'] = $this->hash($file);
+                    $manifest['models'][$model] = $entry;
                 }
             }
         }

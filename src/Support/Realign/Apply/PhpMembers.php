@@ -115,7 +115,7 @@ final class PhpMembers
             }
         }
 
-        if ($className === null || $classOpen === null) {
+        if ($className === null) {
             return null;
         }
 
