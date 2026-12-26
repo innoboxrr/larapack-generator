@@ -873,8 +873,12 @@ final class Verifier
 
         $app = $this->appDirectory($model);
 
+        // Un endpoint puede conservar con `route_name` el nombre de una ruta
+        // que ya se llamaba como una acción CRUD: es suyo, no un rastro.
+        $declared = array_column($this->manifest->declarationOf($model)['endpoints'], 'route');
+
         foreach ($actions as $action) {
-            if ($routes !== null && str_contains($routesContent, "->name('".Actions::routeName($action)."')")) {
+            if ($routes !== null && ! in_array(Actions::routeName($action), $declared, true) && str_contains($routesContent, "->name('".Actions::routeName($action)."')")) {
                 $traces[] = [$action, $routes, 'Hay una ruta para'];
             }
 

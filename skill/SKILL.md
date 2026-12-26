@@ -119,6 +119,8 @@ Lo que conviene saber sin tener que leer el esquema entero:
 | `indexes[]` | Índices del modelo: `{"columns": [...], "unique": true, "name": "…"}`. Nunca se quita uno que no esté aquí. |
 | `table` | La tabla tal cual, sin prefijo: sólo para adoptar una que ya existe con otro nombre. |
 | `endpoints[].route_name` | El nombre de la ruta (relativo al archivo), para conservar uno que ya llama el front. |
+| `endpoints[].wheres` | Restricción de un parámetro de la URI (`->where()`). |
+| `endpoints[].also` | Otros verbos de la misma ruta (`Route::match()`). |
 | `authenticatable` | El modelo es el usuario que inicia sesión: hereda de `Illuminate\Foundation\Auth\User`, con `Notifiable`, `HasApiTokens` e `isAdmin()` (lee `config('auth.admins')`). `password` y `remember_token` van a `$hidden` y fuera de la tabla y la exportación. Exige declarar `email` y `password`. |
 
 ### Las claves ajenas restringen por omisión

@@ -586,7 +586,7 @@ final class ModelRegions
             $token = $tokens[$index];
 
             if ($depth === 0 && ($token->text === ']' || $token->text === ',')) {
-                if ($start !== null && $lastSignificant !== null) {
+                if ($start !== null) {
                     $items[] = self::item($tokens, $start, $lastSignificant, $arrow, $name) + ['comma' => $token->text === ',' ? $token->pos : null];
                 } elseif ($token->text === ',') {
                     throw new RuntimeException("\${$name} tiene una coma sin entrada");

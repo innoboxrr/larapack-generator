@@ -185,13 +185,21 @@ final class SemanticValidator
                 $validName = false;
             }
 
-            $route = $endpoint['method'].' '.$uri;
-
-            if (isset($routes[$route])) {
-                $findings[] = self::error("{$at}/uri", "{$owner['name']} declara dos veces ".strtoupper($endpoint['method'])." {$uri}.");
+            if (in_array($endpoint['method'], $endpoint['also'] ?? [], true)) {
+                $findings[] = self::error("{$at}/also", "'{$name}' repite en also su propio verbo, ".strtoupper($endpoint['method']).'.');
             }
 
-            $routes[$route] = true;
+            foreach (Endpoints::verbs($endpoint) as $verb) {
+                $route = $verb.' '.$uri;
+
+                if (isset($routes[$route])) {
+                    $findings[] = self::error("{$at}/uri", "{$owner['name']} declara dos veces ".strtoupper($verb)." {$uri}.");
+                }
+
+                $routes[$route] = true;
+            }
+
+            $findings = [...$findings, ...self::endpointWheres($endpoint, $at)];
 
             // Sólo tapa una ruta CRUD que exista: un controllers[] no tiene
             // ninguna, y un modelo sólo las de sus acciones. Hasta 9.4.0 se
@@ -251,6 +259,37 @@ final class SemanticValidator
     }
 
     /**
+     * Las restricciones de los parámetros de la URI. Laravel no las mira hasta
+     * que compila la ruta: una que no es una expresión válida daría un 500 en
+     * la primera petición, y una de un parámetro que no existe no haría nada.
+     *
+     * @param  array<string, mixed>  $endpoint
+     * @return list<Finding>
+     */
+    private static function endpointWheres(array $endpoint, string $at): array
+    {
+        $findings = [];
+
+        foreach ($endpoint['wheres'] ?? [] as $parameter => $where) {
+            $where = (string) $where;
+
+            if (! in_array($parameter, Endpoints::parameters(Endpoints::uri($endpoint)), true)) {
+                $findings[] = self::error("{$at}/wheres/{$parameter}", "'{$endpoint['name']}' restringe {{$parameter}}, que no está en su URI.");
+            } elseif (@preg_match('#^(?:'.str_replace('#', '\\#', $where).')$#', '') === false) {
+                $findings[] = self::error("{$at}/wheres/{$parameter}", "'{$where}' no es una expresión regular válida: Laravel no podría compilar la ruta.");
+            } elseif (Endpoints::sample($where) === null) {
+                $findings[] = [
+                    'level' => self::WARNING,
+                    'path' => "{$at}/wheres/{$parameter}",
+                    'message' => "No se encontró un valor que cumpla '{$where}' para el test generado, que lo pide con 1 y recibirá 404: pon ahí uno que valga.",
+                ];
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
      * Un endpoint cuya URI empieza por un parámetro sin restricción, como
      * GET `{slug}`.
      *
@@ -283,11 +322,12 @@ final class SemanticValidator
                 continue;
             }
 
-            $pattern = Endpoints::pattern($uri, $numeric($endpoint));
+            $wheres = $endpoint['wheres'] ?? [];
+            $pattern = Endpoints::pattern($uri, $numeric($endpoint), $wheres);
             $shadowed = [];
 
             foreach (array_slice($endpoints, $position + 1) as $later) {
-                if ($later['method'] !== $endpoint['method']) {
+                if (array_intersect(Endpoints::verbs($later), Endpoints::verbs($endpoint)) === []) {
                     continue;
                 }
 
@@ -295,13 +335,18 @@ final class SemanticValidator
                 // valor que su propia ruta aceptaría.
                 $request = (string) preg_replace_callback(
                     '/\{([A-Za-z_][A-Za-z0-9_]*)\??\}/',
-                    fn (array $match): string => $match[1] === $numeric($later) ? '1' : 'x',
+                    fn (array $match): string => $match[1] === $numeric($later) ? '1' : (isset($later['wheres'][$match[1]]) ? Endpoints::sample($later['wheres'][$match[1]]) ?? 'x' : 'x'),
                     Endpoints::uri($later)
                 );
 
                 if (preg_match($pattern, $request)) {
                     $shadowed[] = "'{$later['name']}'";
                 }
+            }
+
+            // Con una restricción propia ya no casa con cualquier segmento.
+            if ($shadowed === [] && isset($wheres[$parameter[1]])) {
+                continue;
             }
 
             $name = (string) $endpoint['name'];

@@ -822,6 +822,8 @@ restricción a mano en una alteración.
 | `indexes[]` | Índices del modelo, simples o compuestos: `{"columns": [...], "unique": true, "name": "…"}` (9.4.0). En una tabla que existe sólo se añaden los que faltan. |
 | `table` | La tabla del modelo tal cual, sin `table_prefix`: para adoptar una que ya tiene nombre (9.4.0). |
 | `endpoints[].route_name` | Conserva el nombre de una ruta que ya llama el front (9.4.0). Ver [docs/realign/infer.md](docs/realign/infer.md). |
+| `endpoints[].wheres` | La restricción de cada parámetro de la `uri`, como en `->where()`: `{ "uuid": "[0-9a-f-]{36}" }` (9.4.1). |
+| `endpoints[].also` | Otros verbos de la misma ruta, para conservar un `Route::match()` (9.4.1). `method` sigue siendo el principal. |
 
 ### Un modelo completo
 

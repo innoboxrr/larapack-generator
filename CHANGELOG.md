@@ -1,5 +1,20 @@
 # Changelog
 
+## 9.4.1
+
+**Declarar una ruta escrita a mano sin cambiar nada de ella.** En un proyecto con 354 controladores a mano, 90 archivos
+de rutas no se podían llevar al contrato por esto. Los laraimport que ya existen generan lo mismo.
+
+- **`verify` ya no rechaza una ruta declarada que se llama como una acción CRUD.** Con
+  `{ "name": "updateDesk", "uri": "update", "route_name": "update" }`, `import` la generaba y `verify` daba
+  `route-not-declared`. Ahora mira los `route_name` declarados; una que nadie declara sigue siendo un error.
+- **`uri: ""`** es la raíz del archivo de rutas (`GET /api/app/teams`). Antes el esquema la rechazaba.
+- **`wheres`** restringe los parámetros de la URI, como `->where()`. Se valida que el parámetro esté en la URI y que la
+  expresión compile, y el test generado pide la ruta con un valor que la cumple: con otro daría 404 antes que 401. Un
+  primer segmento restringido ya no avisa de que tapa a los demás.
+- **`also`** registra más verbos en la misma ruta con `Route::match()`, y `method` admite `options`: lo piden protocolos
+  como SCORM y xAPI.
+
 ## 9.4.0
 
 **El módulo de realineamiento** (`larapack:realign`): llevar de vuelta al

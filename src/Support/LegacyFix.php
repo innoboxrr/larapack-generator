@@ -1019,7 +1019,7 @@ final class LegacyFix
 
             // Las dos llaves o ninguna (abstracto): así lo dice el tipo, y quien
             // comprueba `open` sabe que `close` también está.
-            $methods[strtolower($tokens[$name]->text)] ??= $bodyOpen === null || $bodyClose === null
+            $methods[strtolower($tokens[$name]->text)] ??= $bodyOpen === null
                 ? ['start' => $start, 'open' => null, 'close' => null, 'params' => $params]
                 : ['start' => $start, 'open' => $bodyOpen, 'close' => $bodyClose, 'params' => $params];
             $i = $bodyClose ?? $j;

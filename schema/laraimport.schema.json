@@ -359,13 +359,27 @@
                     "description": "camelCase. Es el método del controlador, la clase <Name>Request, el nombre de la ruta (importRoster -> import.roster), la habilidad por omisión y la operación <name>Model del modelo. No puede ser una de las doce acciones CRUD: ésas se declaran con routes."
                 },
                 "method": {
-                    "enum": ["get", "post", "put", "patch", "delete"],
+                    "enum": ["get", "post", "put", "patch", "delete", "options"],
                     "description": "El verbo HTTP de la ruta."
                 },
                 "uri": {
                     "type": "string",
-                    "pattern": "^(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\})(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}))*$",
-                    "description": "Relativa al prefijo del archivo de rutas, como las CRUD: segmentos literales o {parametro}, sin barra inicial, sin '.' ni '..' como segmento. Por omisión, el nombre en kebab: importRoster -> import-roster, importCSV -> import-csv. Para CONSERVAR una URI que ya usa el front se declara tal cual, aunque no esté en kebab (encounter_metric/save, {campaignId}). Si empieza por un parámetro que no es {<modelo>_id} de un endpoint de registro, casa con cualquier segmento y tapa a los endpoints del mismo verbo declarados después."
+                    "pattern": "^(?:(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\})(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}))*)?$",
+                    "description": "Relativa al prefijo del archivo de rutas, como las CRUD: segmentos literales o {parametro}, sin barra inicial, sin '.' ni '..' como segmento. Por omisión, el nombre en kebab: importRoster -> import-roster, importCSV -> import-csv. Vacía (\"\") es la raíz del archivo de rutas. Para CONSERVAR una URI que ya usa el front se declara tal cual, aunque no esté en kebab (encounter_metric/save, {campaignId}). Si empieza por un parámetro que no es {<modelo>_id} de un endpoint de registro, casa con cualquier segmento y tapa a los endpoints del mismo verbo declarados después."
+                },
+                "also": {
+                    "type": "array",
+                    "default": [],
+                    "uniqueItems": true,
+                    "items": { "enum": ["get", "post", "put", "patch", "delete", "options"] },
+                    "description": "Otros verbos que atiende la misma ruta, para conservar un Route::match(): lo piden protocolos como SCORM o xAPI. method sigue siendo el principal, con el que lo llaman el contrato JS y su test."
+                },
+                "wheres": {
+                    "type": "object",
+                    "default": {},
+                    "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                    "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\r\\n]+$" },
+                    "description": "La restricción de cada parámetro de la uri, como en ->where(): { \"uuid\": \"[0-9a-f-]{36}\" }. Un valor que no la cumple responde 404 sin llegar al controlador."
                 },
                 "route_name": {
                     "type": "string",
@@ -421,13 +435,27 @@
                     "description": "camelCase. Es el método del controlador, la clase <Name>Request y el nombre de la ruta."
                 },
                 "method": {
-                    "enum": ["get", "post", "put", "patch", "delete"],
+                    "enum": ["get", "post", "put", "patch", "delete", "options"],
                     "description": "El verbo HTTP de la ruta."
                 },
                 "uri": {
                     "type": "string",
-                    "pattern": "^(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\})(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}))*$",
-                    "description": "Relativa al prefijo del archivo de rutas, como las CRUD: segmentos literales o {parametro}, sin barra inicial, sin '.' ni '..' como segmento. Por omisión, el nombre en kebab: importRoster -> import-roster, importCSV -> import-csv. Para CONSERVAR una URI que ya usa el front se declara tal cual, aunque no esté en kebab (encounter_metric/save, {campaignId}). Si empieza por un parámetro que no es {<modelo>_id} de un endpoint de registro, casa con cualquier segmento y tapa a los endpoints del mismo verbo declarados después."
+                    "pattern": "^(?:(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\})(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}))*)?$",
+                    "description": "Relativa al prefijo del archivo de rutas, como las CRUD: segmentos literales o {parametro}, sin barra inicial, sin '.' ni '..' como segmento. Por omisión, el nombre en kebab: importRoster -> import-roster, importCSV -> import-csv. Vacía (\"\") es la raíz del archivo de rutas. Para CONSERVAR una URI que ya usa el front se declara tal cual, aunque no esté en kebab (encounter_metric/save, {campaignId}). Si empieza por un parámetro que no es {<modelo>_id} de un endpoint de registro, casa con cualquier segmento y tapa a los endpoints del mismo verbo declarados después."
+                },
+                "also": {
+                    "type": "array",
+                    "default": [],
+                    "uniqueItems": true,
+                    "items": { "enum": ["get", "post", "put", "patch", "delete", "options"] },
+                    "description": "Otros verbos que atiende la misma ruta, para conservar un Route::match(): lo piden protocolos como SCORM o xAPI. method sigue siendo el principal, con el que lo llaman el contrato JS y su test."
+                },
+                "wheres": {
+                    "type": "object",
+                    "default": {},
+                    "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                    "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\r\\n]+$" },
+                    "description": "La restricción de cada parámetro de la uri, como en ->where(): { \"uuid\": \"[0-9a-f-]{36}\" }. Un valor que no la cumple responde 404 sin llegar al controlador."
                 },
                 "route_name": {
                     "type": "string",

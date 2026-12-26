@@ -274,7 +274,7 @@ final class ExceptOperation implements RealignOperation
                 $now = $reference?->classify($element['file'])['class'] ?? null;
 
                 if ($reference !== null && $now !== $element['class']) {
-                    $gone[$element['target']] = "ya no es {$element['class']}: hoy es ".($now ?? 'nada').'.';
+                    $gone[$element['target']] = "ya no es {$element['class']}: hoy es {$now}.";
                 }
 
                 continue;
@@ -403,7 +403,7 @@ final class ExceptOperation implements RealignOperation
         $line = preg_match('/línea (\d+)/u', (string) ($finding['message'] ?? ''), $match) === 1 ? (int) $match[1] : null;
         $path = $file === null ? null : rtrim($root, '/').'/'.$file;
 
-        if ($file === null || $line === null || $path === null || ! is_file($path)) {
+        if ($file === null || $line === null || ! is_file($path)) {
             return ['skip' => 'No se encontró el closure del hallazgo (sin archivo o sin línea).', 'file' => $file];
         }
 
