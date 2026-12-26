@@ -154,6 +154,7 @@ PHP);
         $relations = $project->read('src/Models/Traits/Relations/CommentRelations.php');
 
         $this->assertStringContainsString('return $this->morphTo();', $relations);
+        $this->assertStringContainsString('/** @return MorphTo<\Illuminate\Database\Eloquent\Model, $this> */', $relations);
         $this->assertStringNotContainsString('::class', $relations);
         $this->assertGeneratedPhpCompiles();
     }

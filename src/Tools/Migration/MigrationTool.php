@@ -213,6 +213,10 @@ class MigrationTool extends Tool implements ModelArtifact
         // columna fuera del laraimport— no se puede leer con seguridad, y
         // adivinar aquí acaba en un dropColumn de algo que existe.
         if ($this->manifest()->wasCustomised($createFile)) {
+            // Tampoco las llaves que plan() apartó: irían sobre columnas que
+            // no se añaden, y `migrate` fallaría.
+            unset(self::$deferred[$this->ModelName]);
+
             Generation::record('preserved', $createFile, $stub, 'el esquema cambió y la migración está editada a mano: escribe la alteración');
 
             return false;

@@ -7,11 +7,14 @@
             <span v-if="index > 0" :class="classFor('breadcrumbSeparator')" aria-hidden="true">/</span>
 
             <!-- El ultimo es donde esta el usuario: no es un enlace, y se
-                 anuncia como la pagina actual. -->
-            <span
+                 anuncia como la pagina actual. Y es el titulo de la pagina:
+                 sin un h1, un lector de pantalla no dice en cual esta. Se ve
+                 igual que el resto de la miga. -->
+            <h1
                 v-if="index === pages.length - 1"
                 :class="classFor('breadcrumbCurrent')"
-                aria-current="page">{{ page.title }}</span>
+                style="display: inline; margin: 0; font: inherit"
+                aria-current="page">{{ page.title }}</h1>
 
             <RouterLink
                 v-else

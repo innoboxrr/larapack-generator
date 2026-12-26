@@ -41,7 +41,7 @@ class RouteTool extends Tool implements ModelArtifact
             ->setApiRoutepath()
             ->setRouteTemplatePath();
 
-        $routeFile = $this->apiRoutepath.'/'.$this->snake_case_model_name.'.php';
+        $routeFile = $this->apiRoutepath.'/'.$this->routeFileName().'.php';
 
         return $this->generate($this->routeTemplatePath.'/RouteTemplate.txt', $routeFile);
 
@@ -103,7 +103,7 @@ class RouteTool extends Tool implements ModelArtifact
         $this->init($ModelName)
             ->setApiRoutepath();
 
-        $path = $this->apiRoutepath.'/'.$this->snake_case_model_name.'.php';
+        $path = $this->apiRoutepath.'/'.$this->routeFileName().'.php';
 
         return (file_exists($path)) ? $this->dropFile($path) : false;
 

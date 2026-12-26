@@ -2,6 +2,7 @@
 
 namespace Innoboxrr\LarapackGenerator\Tests\Feature;
 
+use AcmeRun\Blog\Models\Traits\Relations\PostRelations;
 use Innoboxrr\LarapackGenerator\Tests\Support\FakeProject;
 use Innoboxrr\LarapackGenerator\Tests\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -57,16 +58,41 @@ final class ResolvesRelationNamespacesTest extends TestCase
     }
 
     /**
-     * Importarse a sí mismo es un error de compilación en PHP, y una relación
-     * recursiva (`parent`) es de lo más normal.
+     * Una relación recursiva (`parent`) es de lo más normal. El modelo se
+     * importa como cualquier otro: el trait vive en otro namespace, y sin el
+     * `use` `Post::class` nombraba `...\Traits\Relations\Post`, que no existe.
      */
-    public function test_no_se_importa_a_si_mismo(): void
+    public function test_una_relacion_consigo_mismo_lleva_al_modelo(): void
     {
         $relations = $this->project->read('src/Models/Traits/Relations/PostRelations.php');
 
-        $this->assertStringNotContainsString('use Acme\Blog\Models\Post;', $relations);
-        $this->assertStringContainsString('public function parent()', $relations);
         $this->assertStringContainsString('return $this->belongsTo(Post::class);', $relations);
+
+        // Se carga el trait de verdad y se pregunta a qué clase lleva.
+        $code = str_replace('namespace Acme\Blog\\', 'namespace AcmeRun\Blog\\', substr($relations, 5));
+        eval($code);
+        $model = new class
+        {
+            use PostRelations;
+
+            public function belongsTo(string $class): never
+            {
+                throw new \RuntimeException($class);
+            }
+        };
+
+        $this->expectExceptionMessage('Acme\Blog\Models\Post');
+        $model->parent();
+    }
+
+    /** Para PHPStan, y para quien lee: a qué modelo lleva cada una. */
+    public function test_cada_relacion_dice_a_que_modelo_lleva(): void
+    {
+        $posts = $this->project->read('src/Models/Traits/Relations/PostRelations.php');
+        $this->assertStringContainsString("    /** @return BelongsTo<Category, \$this> */\n    public function category(): BelongsTo\n", $posts);
+        $this->assertSame(1, substr_count($posts, 'use Illuminate\Database\Eloquent\Relations\BelongsTo;'));
+
+        $this->assertStringContainsString("    /** @return HasMany<Post, \$this> */\n    public function posts(): HasMany\n", $this->project->read('src/Models/Traits/Relations/CategoryRelations.php'));
     }
 
     /**
@@ -78,6 +104,6 @@ final class ResolvesRelationNamespacesTest extends TestCase
         $relations = $this->project->read('src/Models/Traits/Relations/CategoryRelations.php');
 
         $this->assertStringContainsString('use Acme\Blog\Models\Post;', $relations);
-        $this->assertStringContainsString('public function posts()', $relations);
+        $this->assertStringContainsString('public function posts(): HasMany', $relations);
     }
 }

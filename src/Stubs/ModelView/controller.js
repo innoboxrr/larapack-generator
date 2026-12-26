@@ -12,7 +12,7 @@
 import makeHttpRequest from 'innoboxrr-http-request'
 import route from 'innoboxrr-route-resolver'
 
-export const API_ROUTE_PREFIX = 'api.dotNamespacesnake_case_model_name.'
+export const API_ROUTE_PREFIX = 'api.dotNamespacerouteFileName.'
 
 /**
  * Se lee bajo demanda: el meta tag puede no existir todavia. Solo lo mandan

@@ -245,7 +245,6 @@ class ModelTraitsTool extends Tool implements ModelArtifact
         // Iterar a través de las relaciones
         foreach ($relations as $relation) {
             $relatedModel = Relations::hasRelated($relation) ? (string) $relation['related'] : null; // Modelo relacionado (por ejemplo, User); null en un morphTo
-            $relationName = $relation['name'];   // Nombre de la relación (por ejemplo, user)
             // El documento resuelve el namespace: null significa que el modelo
             // relacionado se declara en este mismo laraimport, es decir que vive
             // en el paquete. Antes se asumia siempre App\Models y el `use`
@@ -256,10 +255,13 @@ class ModelTraitsTool extends Tool implements ModelArtifact
             );
 
             // Generar el código de la relación
-            $relationsCode .= "    public function {$relationName}()\n";
-            $relationsCode .= "    {\n";
-            $relationsCode .= '        return '.Relations::call($relation).";\n";
-            $relationsCode .= "    }\n\n";
+            $relationsCode .= Relations::method($relation)."\n\n";
+            $typeImport = Relations::typeImport($relation);
+
+            // El de las metas ya puede traer HasMany.
+            if (! in_array($typeImport, $imports, true) && ! str_contains(self::contents($traitFile), $typeImport)) {
+                $imports[] = $typeImport;
+            }
 
             // Un morphTo no nombra ningún modelo: no hay nada que importar.
             if ($relatedModel === null) {
@@ -269,12 +271,9 @@ class ModelTraitsTool extends Tool implements ModelArtifact
             // Agregar el import del modelo relacionado, si aún no está en la lista
             $importStatement = "use {$relatedNamespace}\\{$relatedModel};";
 
-            // Una relacion hacia el propio modelo no necesita import, y en PHP
-            // importarse a si mismo es un error de compilacion.
-            if ($relatedModel === $this->PascalCaseModelName) {
-                continue;
-            }
-
+            // Una relacion hacia el propio modelo TAMBIEN lo importa: este
+            // archivo es el trait, que vive en otro namespace. Sin el `use`,
+            // `Post::class` nombraba `...\Traits\Relations\Post`.
             if (! in_array($importStatement, $imports)) {
                 $imports[] = $importStatement;
             }

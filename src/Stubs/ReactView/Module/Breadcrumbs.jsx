@@ -26,11 +26,16 @@ export default function Breadcrumbs({ pages }) {
                     )}
 
                     {/* El ultimo es donde esta el usuario: no es un enlace, y
-                        se anuncia como la pagina actual. */}
+                        se anuncia como la pagina actual. Y es el titulo de
+                        la pagina: sin un h1, un lector de pantalla no dice
+                        en cual esta. Se ve igual que el resto de la miga. */}
                     {index === pages.length - 1 ? (
-                        <span className={classFor('breadcrumbCurrent')} aria-current="page">
+                        <h1
+                            className={classFor('breadcrumbCurrent')}
+                            style={{ display: 'inline', margin: 0, font: 'inherit' }}
+                            aria-current="page">
                             {page.title}
-                        </span>
+                        </h1>
                     ) : (
                         <Link to={page.link} className={classFor('breadcrumbLink')}>
                             {page.title}

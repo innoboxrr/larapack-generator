@@ -25,7 +25,7 @@ class EndpointClassNameTest extends TestCase
     public function test_requiere_sesion(): void
     {
 
-        $this->json('endpointHttpVerb', route('api.dotNamespacesnake_case_model_name.endpointRouteName'endpointGuestRouteArgs))
+        $this->json('endpointHttpVerb', route('api.dotNamespacerouteFileName.endpointRouteName'endpointGuestRouteArgs))
             ->assertUnauthorized();
 
     }
@@ -44,7 +44,7 @@ class EndpointClassNameTest extends TestCase
         $camelCaseModelName = PascalCaseModelName::factory()->create();
 // @larapack:endif
 
-        $this->json('endpointHttpVerb', route('api.dotNamespacesnake_case_model_name.endpointRouteName'endpointRecordRouteArgs), endpointRecordPayload)
+        $this->json('endpointHttpVerb', route('api.dotNamespacerouteFileName.endpointRouteName'endpointRecordRouteArgs), endpointRecordPayload)
             ->assertForbidden();
 
     }
@@ -75,7 +75,7 @@ class EndpointClassNameTest extends TestCase
             beforeCallbacks: [fn ($user = null) => false],
         ));
 
-        $this->json('endpointHttpVerb', route('api.dotNamespacesnake_case_model_name.endpointRouteName'endpointRecordRouteArgs), endpointRecordPayload)
+        $this->json('endpointHttpVerb', route('api.dotNamespacerouteFileName.endpointRouteName'endpointRecordRouteArgs), endpointRecordPayload)
             ->assertForbidden();
 
     }
@@ -99,7 +99,7 @@ class EndpointClassNameTest extends TestCase
             beforeCallbacks: [fn ($user = null) => false],
         ));
 
-        $status = $this->json('endpointHttpVerb', route('api.dotNamespacesnake_case_model_name.endpointRouteName'endpointRecordRouteArgs), endpointRecordPayload)->status();
+        $status = $this->json('endpointHttpVerb', route('api.dotNamespacerouteFileName.endpointRouteName'endpointRecordRouteArgs), endpointRecordPayload)->status();
 
         $this->assertNotSame(403, $status, 'endpointHttpVerb endpointUri responde 403 con la autorizacion negando y declara authorize: authenticated. Si authorize() pregunta a un Gate, declara ability en el laraimport.');
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## 9.4.2
+
+**Lo que un proyecto grande todavía tenía que escribir a mano, y una relación que salía rota.** Los laraimport que ya existen siguen valiendo; al regenerar
+cambian los traits de relaciones que se creen nuevos y las migas de pan de cada módulo.
+
+- **`route_file`** en un `controllers[]` dice cómo se llama su archivo de rutas, que es también el segmento de la URI y del nombre de cada
+  ruta. Por omisión sigue siendo el nombre en snake; con `{ "name": "ServiceContract", "route_file": "service-contract" }` se conserva
+  `/api/app/service-contract/…`. El contrato JS y los tests generados lo usan, `verify` lo espera, y dos entidades no pueden compartirlo.
+- **Un parámetro de la URI puede llevar una extensión pegada**: `{media}/tracks/{track}.vtt`.
+- **Una relación de un modelo consigo mismo ya funciona.** `{ "type": "belongsTo", "related": "Post", "name": "parent" }` en `Post` escribía `Post::class` sin importarlo, y desde el
+  trait eso es `…\Models\Traits\Relations\Post`, que no existe: fallaba al usarla. `larapack:fix relation-missing` hacía lo mismo. **Un trait ya escrito es del proyecto y no se
+  regenera**: si tienes una así, añade a mano `use …\Models\Post;`.
+- **Cada relación dice a qué modelo lleva**, con su tipo de retorno y `@return BelongsTo<Category, $this>`. Sin eso, para PHPStan `$post->category` era un `Model` cualquiera.
+- **Una tabla cuya creación está editada a mano ya no recibe una llave sin su columna.** `import` no la altera y dice «escribe la alteración», pero si la columna nueva apuntaba a un modelo
+  nuevo del mismo laraimport escribía igual `add_foreign_keys_to_…`, y `migrate` fallaba.
+- **`verify` avisa de lo que deja una acción retirada**: su evento, los oyentes y, en `export`, la clase y el correo. Es `route-not-declared` con nivel de aviso, así que sólo rompe con
+  `--strict`. No cuenta lo que alguien haya editado. `import --force` sigue sin borrar archivos.
+- **La licencia del módulo de interfaz es la del paquete** (`license` de `composer.json`), y no MIT siempre: regenerar un paquete GPL se la cambiaba. Una `proprietary` es `UNLICENSED` en npm.
+- **La página tiene título**: el último elemento de las migas de pan es un `<h1>`, en React y en Vue, con el mismo aspecto.
+- **`realign` no cuenta `routes/console.php` ni `routes/channels.php`** como rutas escritas a mano: no declaran ninguna ruta HTTP.
+
 ## 9.4.1
 
 **Declarar una ruta escrita a mano sin cambiar nada de ella.** En un proyecto con 354 controladores a mano, 90 archivos

@@ -364,7 +364,7 @@
                 },
                 "uri": {
                     "type": "string",
-                    "pattern": "^(?:(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\})(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}))*)?$",
+                    "pattern": "^(?:(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}(?:\\.[A-Za-z0-9]+)?)(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}(?:\\.[A-Za-z0-9]+)?))*)?$",
                     "description": "Relativa al prefijo del archivo de rutas, como las CRUD: segmentos literales o {parametro}, sin barra inicial, sin '.' ni '..' como segmento. Por omisión, el nombre en kebab: importRoster -> import-roster, importCSV -> import-csv. Vacía (\"\") es la raíz del archivo de rutas. Para CONSERVAR una URI que ya usa el front se declara tal cual, aunque no esté en kebab (encounter_metric/save, {campaignId}). Si empieza por un parámetro que no es {<modelo>_id} de un endpoint de registro, casa con cualquier segmento y tapa a los endpoints del mismo verbo declarados después."
                 },
                 "also": {
@@ -418,6 +418,11 @@
                     "$ref": "#/$defs/pascalCase",
                     "description": "PascalCase, sin el sufijo Controller: Desk genera DeskController, Requests/Desk y routes/api/models/desk.php. No puede llamarse como un modelo."
                 },
+                "route_file": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:[_-][a-z0-9]+)*$",
+                    "description": "El nombre del archivo de rutas sin .php, que es también el segmento de la URI y del nombre de cada ruta. Por omisión, el del controlador en snake: ServiceContract -> service_contract. Se declara para CONSERVAR una dirección que ya usa el front: service-contract."
+                },
                 "endpoints": {
                     "type": "array",
                     "minItems": 1,
@@ -440,7 +445,7 @@
                 },
                 "uri": {
                     "type": "string",
-                    "pattern": "^(?:(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\})(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}))*)?$",
+                    "pattern": "^(?:(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}(?:\\.[A-Za-z0-9]+)?)(?:/(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?|\\{[A-Za-z_][A-Za-z0-9_]*\\??\\}(?:\\.[A-Za-z0-9]+)?))*)?$",
                     "description": "Relativa al prefijo del archivo de rutas, como las CRUD: segmentos literales o {parametro}, sin barra inicial, sin '.' ni '..' como segmento. Por omisión, el nombre en kebab: importRoster -> import-roster, importCSV -> import-csv. Vacía (\"\") es la raíz del archivo de rutas. Para CONSERVAR una URI que ya usa el front se declara tal cual, aunque no esté en kebab (encounter_metric/save, {campaignId}). Si empieza por un parámetro que no es {<modelo>_id} de un endpoint de registro, casa con cualquier segmento y tapa a los endpoints del mismo verbo declarados después."
                 },
                 "also": {

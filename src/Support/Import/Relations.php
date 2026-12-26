@@ -41,4 +41,30 @@ final class Relations
             ? "\$this->{$type}({$relation['related']}::class)"
             : "\$this->{$type}()";
     }
+
+    /**
+     * El método entero, sin salto final. Dice a qué modelo lleva (9.4.2): sin
+     * el tipo, para PHPStan `$post->user` es un `Model` cualquiera, y una
+     * propiedad que no existe se confunde con las que sí.
+     *
+     * @param  array<string, mixed>  $relation
+     */
+    public static function method(array $relation): string
+    {
+        $class = ucfirst((string) $relation['type']);
+        $related = self::hasRelated($relation) ? (string) $relation['related'] : '\\Illuminate\\Database\\Eloquent\\Model';
+
+        return "    /** @return {$class}<{$related}, \$this> */\n"
+            ."    public function {$relation['name']}(): {$class}\n    {\n        return ".self::call($relation).";\n    }";
+    }
+
+    /**
+     * El `use` de la clase de la relación.
+     *
+     * @param  array<string, mixed>  $relation
+     */
+    public static function typeImport(array $relation): string
+    {
+        return 'use Illuminate\\Database\\Eloquent\\Relations\\'.ucfirst((string) $relation['type']).';';
+    }
 }

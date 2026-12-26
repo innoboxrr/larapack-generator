@@ -129,4 +129,46 @@ final class DeclaredEndpointsKeepRoutesTest extends TestCase
         $this->assertNotSame([], $findings([]));
         $this->assertSame([], $findings(['wheres' => ['id' => '[0-9]+']]));
     }
+
+    public function test_route_file_conserva_la_direccion_y_el_nombre_de_un_archivo_con_guion(): void
+    {
+        $this->useProject(FakeProject::library('Acme\\School\\'));
+        $path = $this->project->path.'/laraimport.json';
+        file_put_contents($path, json_encode(['models' => [], 'controllers' => [['name' => 'ServiceContract', 'route_file' => 'service-contract', 'endpoints' => [['name' => 'approve', 'method' => 'post']]]]]));
+        $this->assertSame(Command::SUCCESS, $this->runCommand('larapack:import', ['jsonPath' => $path, '--react' => true]), $this->lastOutput);
+        $this->assertGeneratedPhpCompiles();
+
+        $this->assertFileExists($this->project->path.'/routes/api/models/service-contract.php');
+        $this->assertFileDoesNotExist($this->project->path.'/routes/api/models/service_contract.php');
+        $this->assertStringContainsString("route('api.acme.school.service-contract.approve')", $this->project->read('tests/Feature/Endpoints/ServiceContract/ApproveTest.php'));
+        $this->assertStringContainsString("API_ROUTE_PREFIX = 'api.acme.school.service-contract.'", $this->project->read('resources/react/src/controllers/service-contract/index.js'));
+        $this->assertSame([], $this->errors());
+
+        // Volver a importar no lo cambia, y quien lo toque a mano se ve.
+        $this->assertSame(Command::SUCCESS, $this->runCommand('larapack:import', ['jsonPath' => $path, '--react' => true, '--force' => true]), $this->lastOutput);
+        $this->assertSame([], $this->errors());
+        $contract = $this->project->path.'/resources/react/src/controllers/service-contract/index.js';
+        file_put_contents($contract, str_replace('service-contract.', 'service_contract.', (string) file_get_contents($contract)));
+        $this->assertContains('route-prefix', array_column($this->errors(), 'check'));
+    }
+
+    public function test_dos_controladores_no_comparten_archivo_de_rutas(): void
+    {
+        $endpoints = [['name' => 'one', 'method' => 'get']];
+        $errors = fn (array $document): array => array_column(ImportDocument::fromArray($document)['errors'], 'path');
+
+        $this->assertContains('/controllers/1/route_file', $errors(['models' => [], 'controllers' => [['name' => 'Desk', 'endpoints' => $endpoints], ['name' => 'Board', 'route_file' => 'desk', 'endpoints' => $endpoints]]]));
+        $this->assertContains('/controllers/0/route_file', $errors(['models' => [['name' => 'Post', 'props' => [['name' => 'title', 'type' => 'string']]]], 'controllers' => [['name' => 'Board', 'route_file' => 'post', 'endpoints' => $endpoints]]]));
+        $this->assertNotSame([], $errors(['models' => [], 'controllers' => [['name' => 'Desk', 'route_file' => '../web', 'endpoints' => $endpoints]]]), 'una ruta de archivo no es un nombre');
+    }
+
+    public function test_un_parametro_puede_llevar_una_extension_pegada(): void
+    {
+        $this->generate([['name' => 'track', 'method' => 'get', 'uri' => '{media}/tracks/{track}.vtt', 'route_name' => 'track', 'wheres' => ['media' => '[0-9]+', 'track' => '[0-9]+']]]);
+
+        $this->assertStringContainsString("Route::get('{media}/tracks/{track}.vtt', [DeskController::class, 'track'])", $this->project->read('routes/api/models/desk.php'));
+        $this->assertStringContainsString("'track' => ", $this->project->read('tests/Feature/Endpoints/Desk/TrackTest.php'));
+        $this->assertSame([], $this->errors());
+        $this->assertNotSame([], ImportDocument::fromArray(['models' => [], 'controllers' => [['name' => 'Desk', 'endpoints' => [['name' => 'one', 'method' => 'get', 'uri' => '{track}../x']]]]])['errors']);
+    }
 }

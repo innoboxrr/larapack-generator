@@ -38,7 +38,7 @@
     "app/Models/Traits/Assignments/PostAssignment.php": "aaf64a64b3a468696849ba6450b3af9fde85eeaccd3999c85b6787d6042b6b10",
     "app/Models/Traits/Mutators/PostMutators.php": "29df498c85904fcc7223785d919e82b180043577a02afc25b92bcc7ba0e2497c",
     "app/Models/Traits/Operations/PostOperations.php": "cc12ff6247e78057bb1394401c1d853005b5cd037d94337d57c7ed2d36e03ec1",
-    "app/Models/Traits/Relations/PostRelations.php": "d60c8ca7392ad2d1737ed6e6456374e1adfa5bed217c4b3803fdae7e61b33483",
+    "app/Models/Traits/Relations/PostRelations.php": "88337839147954929f7d8cedf1b8d8c56e12e2d9ff953a6d2340618f69af8ea8",
     "app/Models/Traits/Storage/PostStorage.php": "e540e6584d358707c56d139a0677453629e518afc0dc82a317e290d2c09132d6",
     "app/Notifications/Post/ExportNotification.php": "8553b9c7844b97ca567720f41221c1580175ba59910321fdbc2b29d501298df8",
     "app/Observers/PostObserver.php": "3522e9bc0922289900f17bba6d19ef8edabb434c0f56456404dff1fba4376109",

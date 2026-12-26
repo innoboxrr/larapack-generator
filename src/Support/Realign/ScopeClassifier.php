@@ -602,6 +602,11 @@ final class ScopeClassifier
         }
 
         foreach ($this->phpUnder('routes') as $relative) {
+            // No declaran ninguna ruta HTTP: son la agenda y los canales.
+            if (in_array($relative, ['routes/console.php', 'routes/channels.php'], true)) {
+                continue;
+            }
+
             $found[] = [$relative, 'routes', 'unmanaged-http'];
         }
 

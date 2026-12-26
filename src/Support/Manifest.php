@@ -18,7 +18,7 @@ use Innoboxrr\LarapackGenerator\Support\Import\Actions;
  *
  * @phpstan-type FileEntry array{stub: string, hash: string, generator?: string, state?: string}
  * @phpstan-type Bucket array{namespace: string, files: array<string, FileEntry>}
- * @phpstan-type StoredDeclaration array{actions?: array<int, string>, immutable?: bool, secret?: array<int, string>, endpoints?: array<int, array<string, mixed>>, controller?: bool}
+ * @phpstan-type StoredDeclaration array{actions?: array<int, string>, immutable?: bool, secret?: array<int, string>, endpoints?: array<int, array<string, mixed>>, controller?: bool, route_file?: string}
  * @phpstan-type ModelEntry array{namespace?: string, contract?: string, files?: array<string, FileEntry>, declaration?: StoredDeclaration}
  * @phpstan-type ManifestData array{version: int, package: Bucket, models: array<string, ModelEntry>, pivots?: array<string, string>}
  */
@@ -659,7 +659,7 @@ final class Manifest
      * Un manifiesto anterior a los endpoints no los trae: la ausencia significa
      * que no hay ninguno, igual que la de `actions` significa todas.
      *
-     * @return array{actions: array<int, string>, immutable: bool, secret: array<int, string>, endpoints: array<int, array<string, mixed>>, controller: bool}
+     * @return array{actions: array<int, string>, immutable: bool, secret: array<int, string>, endpoints: array<int, array<string, mixed>>, controller: bool, route_file: string|null}
      */
     public function declarationOf(string $model): array
     {
@@ -671,6 +671,7 @@ final class Manifest
             'secret' => $declared['secret'] ?? [],
             'endpoints' => $declared['endpoints'] ?? [],
             'controller' => (bool) ($declared['controller'] ?? false),
+            'route_file' => $declared['route_file'] ?? null,
         ];
     }
 

@@ -128,6 +128,7 @@ final class RealignClassifyTest extends TestCase
             });
 
             PHP);
+        $this->write('routes/console.php', "<?php\n");
         $this->commitAll();
         $this->realign('diagnose');
         $this->realign('plan');
@@ -149,6 +150,9 @@ final class RealignClassifyTest extends TestCase
         $this->commitAll();
         $this->realign('diagnose');
         $files = array_column($this->report()['unmanaged'], 'file');
+        // La agenda no declara ninguna ruta HTTP: no hay nada que llevar al contrato.
+        $this->assertFileExists($this->project->path.'/routes/console.php');
+        $this->assertNotContains('routes/console.php', $files);
         $this->assertNotContains('app/Http/Controllers/SpaController.php', $files);
         $this->assertCount($unmanaged, $files, 'corregir el fallback no añade código sin gestionar');
 

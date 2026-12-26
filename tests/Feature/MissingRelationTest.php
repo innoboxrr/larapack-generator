@@ -17,7 +17,7 @@ final class MissingRelationTest extends TestCase
 {
     private const TRAIT = 'app/Models/Traits/Relations/LocationRelations.php';
 
-    private const METHOD = "    public function practitioner_locations()\n    {\n        return \$this->hasMany(PractitionerLocation::class);\n    }";
+    private const METHOD = "    /** @return HasMany<PractitionerLocation, \$this> */\n    public function practitioner_locations(): HasMany\n    {\n        return \$this->hasMany(PractitionerLocation::class);\n    }";
 
     /**
      * @var array<string, mixed>
@@ -116,7 +116,7 @@ final class MissingRelationTest extends TestCase
         // `use` va detrás del último import, así que delante de Schedule.
         $expected = str_replace(
             "use App\\Models\\Clinic;\nuse App\\Models\\PractitionerLocation;\nuse App\\Models\\Schedule;\n",
-            "use App\\Models\\Clinic;\nuse App\\Models\\Schedule;\nuse App\\Models\\PractitionerLocation;\n",
+            "use App\\Models\\Clinic;\nuse App\\Models\\Schedule;\nuse Illuminate\\Database\\Eloquent\\Relations\\HasMany;\nuse App\\Models\\PractitionerLocation;\n",
             $expected
         );
 
