@@ -213,6 +213,16 @@ class Tool
     }
 
     /**
+     * El archivo de rutas, sin extensión: es también el segmento de la URI y
+     * del nombre de cada ruta. El de la entidad en snake, salvo que un
+     * `controllers[]` declare `route_file`.
+     */
+    protected function routeFileName(): string
+    {
+        return Declaration::of($this->ModelName)['route_file'] ?? $this->snake_case_model_name;
+    }
+
+    /**
      * @param  string  $ModelName  El nombre del modelo que se está creando, en PascalCase.
      *                             Vacío sólo en las herramientas del paquete
      *                             (proveedores, configuración), que no nombran
@@ -340,6 +350,7 @@ class Tool
             'pluralDotModelName' => $this->pluralDotModelName,
             // SINGULARES
             'snake_case_model_name' => $this->snake_case_model_name,
+            'routeFileName' => $this->routeFileName(),
             'camelCaseModelName' => $this->camelCaseModelName,
             'PascalCaseModelName' => $this->PascalCaseModelName,
             'kebabcasemodelname' => $this->kebabcasemodelname,
@@ -353,6 +364,7 @@ class Tool
             'dotNamespace' => $this->dotNamespace,
             'kebabNamespace' => $this->kebabNamespace,
             'packageName' => $this->packageName,
+            'packageLicense' => self::packageLicense(),
             'namespaceWithoutSeparation' => $this->namespaceWithoutSeparation,
             'lowerNamespace' => $this->lowerNamespace,
             'slashLowerNamespace' => $this->slashLowerNamespace,
@@ -360,6 +372,25 @@ class Tool
             'larapackConfigKey' => $this->configKey,
             'excelViewPrefix' => $this->excelViewPrefix,
         ];
+    }
+
+    /**
+     * La licencia del modulo de interfaz: la del paquete, que dice su
+     * composer.json. La plantilla escribia MIT siempre, tambien en un paquete
+     * que es GPL. Una propietaria se llama UNLICENSED en npm.
+     */
+    private static function packageLicense(): string
+    {
+        $file = root_path().'/composer.json';
+        $composer = is_file($file) ? json_decode(Files::read($file), true) : null;
+        $license = is_array($composer) ? ($composer['license'] ?? null) : null;
+        $license = is_array($license) ? implode(' OR ', array_filter($license, is_string(...))) : $license;
+
+        if (! is_string($license) || preg_match('/^[A-Za-z0-9.+() -]+$/', $license) !== 1) {
+            return 'MIT';
+        }
+
+        return $license === 'proprietary' ? 'UNLICENSED' : (str_contains($license, ' OR ') && $license[0] !== '(' ? "({$license})" : $license);
     }
 
     /**

@@ -416,7 +416,7 @@ final class Verifier
 
                 $expected = $this->expectedRoutePrefix(
                     $manifest['models'][$model]['namespace'] ?? '',
-                    basename(dirname($relative))
+                    $this->manifest->declarationOf($model)['route_file'] ?? str_replace('-', '_', basename(dirname($relative)))
                 );
 
                 if (! preg_match("/API_ROUTE_PREFIX\s*=\s*'([^']+)'/", Files::read($absolute), $matches)) {
@@ -484,6 +484,16 @@ final class Verifier
                     $this->generatedBefore($file)
                         ? "{$what} {$action}, que {$model} ya no declara. Lo generó LaraPack cuando la declaraba: si la retiraste del laraimport, regenera con --force y borra lo que quede; si no, vuelve a declararla."
                         : "{$what} {$action}, que {$model} no declara. Alguien lo escribió a mano: declara la acción en el laraimport o retíralo."
+                );
+            }
+
+            foreach ($this->leftovers($model, array_diff(Actions::ALL, $declaration['actions'])) as [$action, $file]) {
+                $findings[] = $this->finding(
+                    self::WARNING,
+                    'route-not-declared',
+                    $model,
+                    $file,
+                    "Quedó de cuando {$model} declaraba {$action}, y ninguna petición generada lo usa ya. import --force no borra archivos: si tu código tampoco lo usa, bórralo y retíralo del manifiesto; si no, vuelve a declarar la acción."
                 );
             }
 
@@ -912,6 +922,50 @@ final class Verifier
     }
 
     /**
+     * Lo que una acción retirada deja detrás de su request: su evento, los
+     * oyentes y, en `export`, la clase que exporta y el correo que lo avisa.
+     *
+     * Sólo lo que generó LaraPack —un evento escrito a mano es del proyecto— y
+     * sin error: no abre ninguna puerta. Pero queda roto en silencio, porque
+     * unos archivos nombran a otros y el primero que se borra los deja solos.
+     *
+     * @param  array<int, string>  $actions
+     * @return list<array{0: string, 1: string}>
+     */
+    private function leftovers(string $model, array $actions): array
+    {
+        $app = $this->appDirectory($model);
+
+        if ($app === null) {
+            return [];
+        }
+
+        $leftovers = [];
+
+        foreach ($actions as $action) {
+            $event = ucfirst($action).'Event';
+            $candidates = [
+                "{$app}/Http/Events/{$model}/Events/{$event}.php",
+                "{$app}/Http/Events/{$model}/Listeners/{$event}/DefaultOperation.php",
+                "{$app}/Http/Events/{$model}/Listeners/{$event}/SendExportNotification.php",
+            ];
+
+            if ($action === 'export') {
+                $candidates[] = "{$app}/Notifications/{$model}/ExportNotification.php";
+                $candidates = [...$candidates, ...$this->filesFromStub($model, 'Export/ExportTemplate.txt')];
+            }
+
+            foreach ($candidates as $file) {
+                if ($this->generatedBefore($file) && is_file($this->manifest->absolute($file))) {
+                    $leftovers[] = [$action, $file];
+                }
+            }
+        }
+
+        return $leftovers;
+    }
+
+    /**
      * La forma declarada que decide con quién es comparable un modelo. Los
      * secretos no cuentan: no cambian qué componentes tiene. Un `controllers[]`
      * sólo se compara con otros: no tiene modelo, ni tabla, ni política.
@@ -1000,11 +1054,11 @@ final class Verifier
         return compact('level', 'check', 'model', 'file', 'message');
     }
 
-    private function expectedRoutePrefix(string $namespace, string $kebabModel): string
+    private function expectedRoutePrefix(string $namespace, string $routeFile): string
     {
         $dotNamespace = mb_strtolower(str_replace('\\', '.', $namespace));
 
-        return 'api.'.$dotNamespace.str_replace('-', '_', $kebabModel).'.';
+        return 'api.'.$dotNamespace.$routeFile.'.';
     }
 
     /**

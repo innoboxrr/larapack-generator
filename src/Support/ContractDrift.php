@@ -27,7 +27,7 @@ use Innoboxrr\LarapackGenerator\Support\Import\Relations;
  *
  * @phpstan-import-type Finding from Verifier
  *
- * @phpstan-type MissingRelation array{model: string, trait: string, name: string, method: string, use: string|null}
+ * @phpstan-type MissingRelation array{model: string, trait: string, name: string, method: string, use: string|null, type_use?: string}
  */
 final class ContractDrift
 {
@@ -104,7 +104,7 @@ final class ContractDrift
                 'file' => $missing['trait'],
                 'message' => "El laraimport declara la relación «{$missing['name']}» y ni el modelo ni sus traits la definen: "
                     .'el trait de relaciones se escribe una sola vez y no la recibió. Añádela al trait'
-                    .($missing['use'] === null ? '' : " (con {$missing['use']})")
+                    .' (con '.implode(' ', array_filter([$missing['type_use'] ?? null, $missing['use']])).')'
                     .":\n{$missing['method']}\no corre larapack:fix relation-missing, que la añade si el trait no tiene ya ese nombre.",
             ];
         }
@@ -295,8 +295,9 @@ final class ContractDrift
                     'model' => $model,
                     'trait' => $trait,
                     'name' => $name,
-                    'method' => "    public function {$name}()\n    {\n        return ".Relations::call($relation).";\n    }",
-                    'use' => $related === null || $related === $model ? null : "use {$relatedNamespace}\\{$related};",
+                    'method' => Relations::method($relation),
+                    'use' => $related === null ? null : "use {$relatedNamespace}\\{$related};",
+                    'type_use' => Relations::typeImport($relation),
                 ];
             }
         }

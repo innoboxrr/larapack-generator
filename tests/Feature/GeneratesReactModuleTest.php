@@ -294,12 +294,21 @@ final class GeneratesReactModuleTest extends TestCase
         );
     }
 
+    /**
+     * Sin un h1, un lector de pantalla no dice en qué página está.
+     */
+    public function test_la_pagina_tiene_titulo(): void
+    {
+        $this->assertMatchesRegularExpression('~<h1\b[^>]*aria-current="page"[^>]*>\s*\{page\.title}\s*</h1>~s', $this->project->read('resources/react/src/components/Breadcrumbs.jsx'));
+    }
+
     public function test_el_package_json_del_modulo_es_valido(): void
     {
         $package = json_decode($this->project->read('resources/react/package.json'), true);
 
         $this->assertIsArray($package, 'El package.json generado no es JSON válido.');
         $this->assertSame('acme-blog-react', $package['name']);
+        $this->assertSame('MIT', $package['license']);
 
         foreach (['react', 'react-dom', 'react-router-dom', 'zustand'] as $peer) {
             $this->assertArrayHasKey($peer, $package['peerDependencies']);

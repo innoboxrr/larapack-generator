@@ -109,7 +109,11 @@ final class RelationFix
         $emptyBody = str_ends_with($before, '{');
         $code = $before."\n".($emptyBody ? '' : "\n").$relation['method']."\n".substr($code, $close);
 
-        return $relation['use'] === null ? $code : self::import($code, $relation['use']);
+        foreach ([$relation['type_use'] ?? null, $relation['use']] as $use) {
+            $code = $use === null ? $code : self::import($code, $use);
+        }
+
+        return $code;
     }
 
     /**

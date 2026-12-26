@@ -823,6 +823,7 @@ restricción a mano en una alteración.
 | `table` | La tabla del modelo tal cual, sin `table_prefix`: para adoptar una que ya tiene nombre (9.4.0). |
 | `endpoints[].route_name` | Conserva el nombre de una ruta que ya llama el front (9.4.0). Ver [docs/realign/infer.md](docs/realign/infer.md). |
 | `endpoints[].wheres` | La restricción de cada parámetro de la `uri`, como en `->where()`: `{ "uuid": "[0-9a-f-]{36}" }` (9.4.1). |
+| `controllers[].route_file` | El nombre del archivo de rutas y segmento de la URI, si no es el del controlador en snake: `service-contract` (9.4.2). |
 | `endpoints[].also` | Otros verbos de la misma ruta, para conservar un `Route::match()` (9.4.1). `method` sigue siendo el principal. |
 
 ### Un modelo completo

@@ -132,6 +132,35 @@ final class VerifyDeclaredShapeTest extends TestCase
      * El criterio de aceptación literal: una ruta PUT añadida a mano a un
      * modelo inmutable.
      */
+    /**
+     * Quitar una acción deja su evento, sus oyentes y, en la exportación, la
+     * clase y el correo. No abre ninguna puerta, así que avisa y no falla.
+     */
+    public function test_lo_que_deja_una_accion_retirada_se_avisa(): void
+    {
+        $path = $this->project->path.'/laraimport.json';
+        $contract = json_decode((string) file_get_contents($path), true);
+        $contract['models'][1]['routes'] = ['except' => ['export']];
+        file_put_contents($path, json_encode($contract));
+        $this->assertSame(Command::SUCCESS, $this->runCommand('larapack:import', ['jsonPath' => $path, '--force' => true]), $this->lastOutput);
+
+        unlink($this->project->path.'/src/Http/Requests/Category/ExportRequest.php');
+
+        $leftovers = fn (): array => array_column(array_filter($this->findingsOf($this->verify()[1], 'route-not-declared'), fn (array $f): bool => $f['level'] === 'warning'), 'file');
+
+        $this->assertSame([
+            'src/Http/Events/Category/Events/ExportEvent.php',
+            'src/Http/Events/Category/Listeners/ExportEvent/DefaultOperation.php',
+            'src/Http/Events/Category/Listeners/ExportEvent/SendExportNotification.php',
+            'src/Notifications/Category/ExportNotification.php',
+            'src/Exports/CategoriesExports.php',
+        ], array_values($leftovers()));
+
+        // Un oyente en el que alguien ya escribió es del proyecto.
+        $this->edit('src/Http/Events/Category/Listeners/ExportEvent/DefaultOperation.php', fn (string $php): string => $php."\n// mío\n");
+        $this->assertNotContains('src/Http/Events/Category/Listeners/ExportEvent/DefaultOperation.php', $leftovers());
+    }
+
     public function test_una_ruta_put_en_un_modelo_inmutable_falla_con_immutable_write(): void
     {
         $this->edit('routes/api/models/consent.php', fn (string $php): string => $php

@@ -30,7 +30,7 @@ final class Declaration
     public const FLAGS = ['immutable', 'secret', 'metas', 'authenticatable', 'table_prefix', 'declared_table', 'endpoint_writes', 'record_actions'];
 
     /**
-     * @var array<string, array{actions: array<int, string>, immutable: bool, secret: array<int, string>, metas: bool, display: string, authenticatable: bool, endpoints: array<int, array<string, mixed>>, controller: bool}>
+     * @var array<string, array{actions: array<int, string>, immutable: bool, secret: array<int, string>, metas: bool, display: string, authenticatable: bool, endpoints: array<int, array<string, mixed>>, controller: bool, route_file: string|null}>
      */
     private static array $models = [];
 
@@ -41,8 +41,9 @@ final class Declaration
      * @param  bool  $authenticatable  El modelo es un usuario que inicia sesión.
      * @param  array<int, array<string, mixed>>  $endpoints  Ya normalizados por Endpoints.
      * @param  bool  $controller  Es un `controllers[]`: endpoints sin modelo.
+     * @param  string|null  $routeFile  Su `route_file`; null, el nombre en snake.
      */
-    public static function set(string $model, array $actions, bool $immutable = false, array $secret = [], bool $metas = false, string $display = 'name', bool $authenticatable = false, array $endpoints = [], bool $controller = false): void
+    public static function set(string $model, array $actions, bool $immutable = false, array $secret = [], bool $metas = false, string $display = 'name', bool $authenticatable = false, array $endpoints = [], bool $controller = false, ?string $routeFile = null): void
     {
         self::$models[$model] = [
             'actions' => array_values(array_intersect(Actions::ALL, $actions)),
@@ -53,6 +54,7 @@ final class Declaration
             'authenticatable' => $authenticatable,
             'endpoints' => array_values($endpoints),
             'controller' => $controller,
+            'route_file' => $routeFile,
         ];
     }
 
@@ -64,7 +66,7 @@ final class Declaration
      */
     public static function fromController(array $controller): void
     {
-        self::set($controller['name'], [], endpoints: $controller['endpoints'], controller: true);
+        self::set($controller['name'], [], endpoints: $controller['endpoints'], controller: true, routeFile: $controller['route_file'] ?? null);
     }
 
     /**
@@ -124,7 +126,7 @@ final class Declaration
      * Sin laraimport no se conocen las columnas: se nombra por `name`, como
      * siempre.
      *
-     * @return array{actions: array<int, string>, immutable: bool, secret: array<int, string>, metas: bool, display: string, authenticatable: bool, endpoints: array<int, array<string, mixed>>, controller: bool}
+     * @return array{actions: array<int, string>, immutable: bool, secret: array<int, string>, metas: bool, display: string, authenticatable: bool, endpoints: array<int, array<string, mixed>>, controller: bool, route_file: string|null}
      */
     public static function of(string $model): array
     {
@@ -137,6 +139,7 @@ final class Declaration
             'authenticatable' => false,
             'endpoints' => [],
             'controller' => false,
+            'route_file' => null,
         ];
     }
 
@@ -237,6 +240,10 @@ final class Declaration
 
         if ($declaration['controller']) {
             $entry['controller'] = true;
+        }
+
+        if ($declaration['route_file'] !== null) {
+            $entry['route_file'] = $declaration['route_file'];
         }
 
         return $entry;

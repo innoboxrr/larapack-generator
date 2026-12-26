@@ -82,6 +82,7 @@ final class SemanticValidator
 
         $modelNames = array_column($models, 'name');
         $seen = [];
+        $routeFiles = array_fill_keys(array_map(self::snake(...), $modelNames), 'un modelo');
 
         foreach ($controllers as $index => $controller) {
             $path = "/controllers/{$index}";
@@ -99,6 +100,15 @@ final class SemanticValidator
                 $findings[] = self::error("{$path}/name", "'{$name}' lleva el sufijo Controller, y la clase saldría {$name}Controller. Declara '".substr($name, 0, -strlen('Controller'))."'.");
             }
 
+            // Dos en el mismo archivo se pisarían, y sus rutas también. El que
+            // ya lo dice por el nombre no se repite aquí.
+            $routeFile = $controller['route_file'] ?? self::snake($name);
+
+            if (isset($routeFiles[$routeFile]) && ! isset($seen[$name]) && ! in_array($name, $modelNames, true)) {
+                $findings[] = self::error("{$path}/route_file", "'{$name}' y {$routeFiles[$routeFile]} compartirían routes/api/models/{$routeFile}.php. Declara otro route_file.");
+            }
+
+            $routeFiles[$routeFile] = "'{$name}'";
             $seen[$name] = $index;
 
             $findings = [...$findings, ...self::endpointsOf($controller, $path, null)];
